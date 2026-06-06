@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Registry } from "../src/registry.js";
-import { executeTool, toolDefinitions } from "../src/tools.js";
+import { classificationRules, executeTool, toolDefinitions } from "../src/tools.js";
+import { toolOutputSchema } from "../src/types.js";
 
 const registry: Registry = {
   repoRoot: "/tmp/repo",
@@ -16,7 +17,12 @@ const registry: Registry = {
       next_review_due: "2026-07-01",
       owner: "privacy",
       notes: "Core framework",
-      celex_id: "32016R0679"
+      celex_id: "32016R0679",
+      anchors: [
+        { id: "gdpr-art-5", label: "Article 5 principles", locator: "Article 5" },
+        { id: "gdpr-art-6", label: "Article 6 lawful bases", locator: "Article 6" },
+        { id: "gdpr-chapter-v", label: "Chapter V transfers", locator: "Chapter V" }
+      ]
     },
     {
       id: "eprivacy-cookies",
@@ -27,7 +33,10 @@ const registry: Registry = {
       last_reviewed: "2026-04-01",
       next_review_due: "2026-05-01",
       owner: "privacy",
-      notes: "Cookies and marketing"
+      notes: "Cookies and marketing",
+      anchors: [
+        { id: "eprivacy-art-5-3", label: "Article 5(3) terminal equipment", locator: "Article 5(3)" }
+      ]
     },
     {
       id: "international-transfers",
@@ -38,7 +47,10 @@ const registry: Registry = {
       last_reviewed: "2026-05-20",
       next_review_due: "2026-08-01",
       owner: "privacy",
-      notes: "Chapter V transfer checks"
+      notes: "Chapter V transfer checks",
+      anchors: [
+        { id: "gdpr-chapter-v", label: "Chapter V transfer checks", locator: "Chapter V" }
+      ]
     }
   ]
 };
@@ -57,9 +69,64 @@ describe("tool definitions", () => {
     ]);
     expect(toolDefinitions.every((tool) => tool.outputSchema)).toBe(true);
   });
+
+  it("keeps classifier rule IDs unique for auditable routing", () => {
+    const ruleIds = classificationRules.map((rule) => rule.id);
+
+    expect(new Set(ruleIds).size).toBe(ruleIds.length);
+    expect(ruleIds).toEqual([
+      "tracking_or_cookies",
+      "personal_data_processing",
+      "cross_border_transfer"
+    ]);
+  });
+
+  it("rejects unexpected output fields", () => {
+    expect(() =>
+      toolOutputSchema.parse({
+        boundary: "Boundary",
+        supportedLanguage: "en",
+        jurisdictionScope: "EU/EEA",
+        analysisStatus: "informational",
+        sourceIds: [],
+        freshness: {
+          asOf: "2026-06-06",
+          status: "fresh",
+          overdueSourceIds: [],
+          staleSourceIds: [],
+          nextReviewDue: null
+        },
+        sourceAnchors: [],
+        findings: [],
+        missingEvidence: [],
+        escalation: [],
+        unexpected: "must fail"
+      })
+    ).toThrow();
+  });
 });
 
 describe("tool execution", () => {
+  it("includes explicit English-only EU/EEA scope metadata on outputs", () => {
+    const result = executeTool(
+      "get_source_status",
+      { sourceId: "gdpr-core" },
+      registry,
+      new Date("2026-06-06T00:00:00Z")
+    );
+
+    expect(result.supportedLanguage).toBe("en");
+    expect(result.jurisdictionScope).toBe("EU/EEA");
+    expect(result.analysisStatus).toBe("informational");
+    expect(result.sourceAnchors).toContainEqual(
+      expect.objectContaining({
+        sourceId: "gdpr-core",
+        id: "gdpr-art-5",
+        locator: "Article 5"
+      })
+    );
+  });
+
   it("maps scope text to likely regimes without certification language", () => {
     const result = executeTool(
       "map_scope_to_regimes",
@@ -80,6 +147,39 @@ describe("tool execution", () => {
     expect(serialized).not.toContain("approved");
   });
 
+  it("does not classify mailing addresses as advertising or tracking", () => {
+    const result = executeTool(
+      "map_scope_to_regimes",
+      { scope: "We collect mailing addresses for invoices." },
+      registry,
+      new Date("2026-06-06T00:00:00Z")
+    );
+
+    expect(result.sourceIds).toEqual(["gdpr-core"]);
+    expect(result.findings.map((finding) => finding.signal)).toEqual(["personal_data_processing"]);
+  });
+
+  it("recognizes U.S.-based services as possible international transfers", () => {
+    const result = executeTool(
+      "map_scope_to_regimes",
+      { scope: "We use U.S.-based analytics and telemetry for EU users." },
+      registry,
+      new Date("2026-06-06T00:00:00Z")
+    );
+
+    expect(result.sourceIds).toEqual(["eprivacy-cookies", "gdpr-core", "international-transfers"]);
+    expect(result.findings.map((finding) => finding.signal)).toContain("cross_border_transfer");
+    expect(result.sourceAnchors).toContainEqual(
+      expect.objectContaining({
+        sourceId: "gdpr-core",
+        id: "gdpr-chapter-v"
+      })
+    );
+    expect(result.escalation).toContainEqual(
+      expect.stringContaining("legal or data-protection review")
+    );
+  });
+
   it("adds overdue-source escalation when any cited source is past next_review_due", () => {
     const result = executeTool(
       "review_tracking_surface",
@@ -92,6 +192,53 @@ describe("tool execution", () => {
     expect(result.freshness.overdueSourceIds).toEqual(["eprivacy-cookies"]);
     expect(result.escalation).toContainEqual(
       expect.stringContaining("overdue")
+    );
+    expect(result.analysisStatus).toBe("requires_human_review");
+  });
+
+  it("does not report unknown source IDs as fresh", () => {
+    const result = executeTool(
+      "get_source_status",
+      { sourceId: "does-not-exist" },
+      registry,
+      new Date("2026-06-06T00:00:00Z")
+    );
+
+    expect(result.analysisStatus).toBe("source_not_found");
+    expect(result.freshness.status).toBe("unknown");
+    expect(result.sourceIds).toEqual([]);
+    expect(result.escalation).toContainEqual(
+      expect.stringContaining("No registry source found")
+    );
+  });
+
+  it("rejects oversized user-supplied tool input", () => {
+    expect(() =>
+      executeTool(
+        "review_code_privacy_risks",
+        { code: "x".repeat(50_001) },
+        registry,
+        new Date("2026-06-06T00:00:00Z")
+      )
+    ).toThrow(/too large|at most/i);
+  });
+
+  it("routes non-English inputs to human review instead of classifying them", () => {
+    const result = executeTool(
+      "map_scope_to_regimes",
+      { scope: "Nous utilisons des cookies analytiques pour les utilisateurs europeens." },
+      registry,
+      new Date("2026-06-06T00:00:00Z")
+    );
+
+    expect(result.analysisStatus).toBe("out_of_scope");
+    expect(result.findings).toContainEqual(
+      expect.objectContaining({
+        type: "unsupported_language"
+      })
+    );
+    expect(result.escalation).toContainEqual(
+      expect.stringContaining("English-only")
     );
   });
 
@@ -110,7 +257,10 @@ describe("tool execution", () => {
           next_review_due: "2026-09-06",
           owner: "privacy",
           notes: "Primary GDPR text",
-          celex_id: "32016R0679"
+          celex_id: "32016R0679",
+          anchors: [
+            { id: "gdpr-art-5", label: "Article 5 principles", locator: "Article 5" }
+          ]
         },
         {
           id: "eprivacy-directive-consolidated",
@@ -121,7 +271,10 @@ describe("tool execution", () => {
           last_reviewed: "2026-06-06",
           next_review_due: "2026-09-06",
           owner: "privacy",
-          notes: "Article 5(3), terminal-equipment storage/access prompts"
+          notes: "Article 5(3), terminal-equipment storage/access prompts",
+          anchors: [
+            { id: "eprivacy-art-5-3", label: "Article 5(3) terminal equipment", locator: "Article 5(3)" }
+          ]
         }
       ]
     };

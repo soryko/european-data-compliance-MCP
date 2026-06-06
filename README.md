@@ -1,80 +1,94 @@
-# European Data Compliance Agent Pack
+# European Data Compliance
 
-A free, portable EU/EEA data-compliance skill pack for AI coding agents. It helps agents review software changes, design privacy-aware data features, and prepare review evidence without claiming legal compliance or giving legal advice.
+A small, portable EU/EEA data-compliance helper for AI coding agents.
 
-## MVP Scope
+Use it when you want an agent to slow down and ask the right privacy engineering questions before it ships code that touches personal data, cookies, analytics, vendors, retention, deletion, incidents, or international transfers.
 
-The MVP covers three areas:
+It is not a lawyer. It does not certify that anything is GDPR compliant. It gives engineering triage, missing evidence, source anchors, and escalation points for the people who actually own the decision.
 
-- GDPR principles, lawful-basis assumptions, transparency, data subject rights, privacy by design, processors, security, breach handling, DPIA triggers, and transfers.
-- ePrivacy-oriented cookies, local storage, SDKs, pixels, analytics, and consent questions.
-- International transfer prompts for adequacy, SCCs, transfer impact assessment, and supplementary measures.
+## What It Covers
 
-Broader EU regimes such as the EU AI Act, Data Act, NIS2, DORA, sector-specific rules, and employment-law analysis are later waves, not authoritative MVP coverage.
+Current MVP scope:
 
-This project does not cover UK law except where UK status is relevant to EU/EEA third-country transfer context. It does not provide UK GDPR, PECR, ICO, or UK public-sector guidance.
+- GDPR basics: principles, lawful-basis assumptions, transparency, rights, privacy by design, processors, security, breaches, DPIA triggers, and transfers.
+- ePrivacy-style tracking surfaces: cookies, local storage, SDKs, pixels, analytics, and consent questions.
+- International transfer review prompts: adequacy, SCCs, transfer impact assessments, supplementary measures, subprocessors, and EU-US DPF evidence.
+
+Not in scope yet:
+
+- EU AI Act, Data Act, NIS2, DORA, employment law, sector-specific regimes, and similar later-wave topics.
+- UK law, except where UK facts matter as EU/EEA third-country transfer context. This repo does not try to provide UK GDPR, PECR, ICO, or UK public-sector guidance.
 
 ## Install
 
-### Codex skill
+### Codex
 
 ```bash
 mkdir -p "${CODEX_HOME:-$HOME/.codex}/skills"
 cp -R skills/european-data-compliance "${CODEX_HOME:-$HOME/.codex}/skills/"
 ```
 
-### Claude skill
+### Claude
 
 ```bash
 mkdir -p "$HOME/.claude/skills"
 cp -R skills/european-data-compliance "$HOME/.claude/skills/"
 ```
 
-### Codex plugin wrapper
+### Codex Plugin
 
-This repository includes `.codex-plugin/plugin.json` and can be used as a local Codex plugin source in Codex environments that support local plugin installation. The reusable skill lives under `skills/european-data-compliance/`.
+This repo includes `.codex-plugin/plugin.json`, so it can also be used as a local Codex plugin source in environments that support local plugin installs.
 
-The plugin wrapper is an adapter around the same skill content. It should route agents toward the right review posture, but it must not certify compliance or replace qualified legal or data-protection review.
+The reusable skill lives in `skills/european-data-compliance/`. The plugin wrapper is just an adapter around that same content.
 
-### Cursor or generic agents
+### Cursor Or Other Agents
 
-Add `skills/european-data-compliance/SKILL.md` as a project rule, agent instruction, or prompt attachment. Load only the reference file needed for the task.
+Add `skills/european-data-compliance/SKILL.md` as a project rule, agent instruction, or prompt attachment.
 
 ## Use
 
-Ask the agent to use European Data Compliance when:
+Ask your agent to use European Data Compliance when it is:
 
 - reviewing code that collects, stores, logs, analyzes, deletes, exports, or shares personal data
 - designing account deletion, DSAR, consent, cookie, analytics, retention, breach, audit, or vendor workflows
-- preparing DPIA trigger notes, RoPA entry starters, breach triage factors, DSAR runbooks, or vendor-review checklists for qualified review
+- preparing DPIA trigger notes, RoPA starters, breach-factor worksheets, DSAR runbooks, or vendor-review checklists
 
-The skill must not certify GDPR compliance. It should provide engineering risks, missing facts, official-source anchors, remediation options, and escalation points for qualified legal or data-protection review.
+Expected output: findings first, missing facts, source anchors, remediation ideas, and clear escalation points.
 
-When UK-law questions appear, the skill should state that UK law is out of MVP scope. It may only discuss UK-related facts as EU/EEA third-country transfer context and should still require source anchors, missing evidence, and legal escalation.
+Bad output: “yes, this is GDPR compliant”, “transfer approved”, or a final privacy notice / DPIA / breach notice pretending to be legal advice.
 
-## MCP Server MVP
+## MCP Server
 
-The current skill and plugin remain prompt adapters. The `mcp-server/` package adds a local stdio MCP server only where it enforces capabilities the static skill cannot enforce reliably:
+There is also a local stdio MCP server in `mcp-server/`.
+
+The skill is useful as prompt guidance. The MCP server is for the parts that are better as structured data:
 
 - structured provenance and stable source IDs
-- source freshness status
+- source anchors and freshness status
 - required missing-evidence and escalation fields
 - no-certification boundaries
-- deterministic routing between MVP scope and later-wave regimes
+- deterministic routing between MVP scope and out-of-scope topics
 
-If an MCP server only repeats the skill prose, it is not adding enough value for this project.
-
-Run the MCP server from the repository root:
+Run it from the repo root:
 
 ```bash
 npm --prefix mcp-server start
 ```
 
-The server reads `sources/registry.yaml`, performs no network calls, and treats supplied text as untrusted evidence.
+The server reads `sources/registry.yaml`, makes no network calls, and treats pasted text as untrusted evidence.
+
+The MCP contract is intentionally narrow:
+
+- English-language inputs only for v1.
+- EU/EEA data-protection engineering triage only.
+- Tool outputs include `supportedLanguage`, `jurisdictionScope`, `analysisStatus`, and `sourceAnchors`.
+- Unknown sources return `analysisStatus: "source_not_found"` and freshness `status: "unknown"`.
+- User-supplied text inputs are size-limited and schema-validated before analysis.
+- The server validates registry source IDs, official-source hosts, and review-date ordering at startup.
 
 ## Validation
 
-Run the skill and plugin validators before publishing changes:
+For skill/plugin metadata:
 
 ```bash
 python3 -m json.tool .codex-plugin/plugin.json
@@ -83,24 +97,26 @@ python3 /Users/soko/.codex/skills/.system/skill-creator/scripts/quick_validate.p
 python3 /Users/soko/.codex/skills/.system/plugin-creator/scripts/validate_plugin.py .
 ```
 
-The validator scripts require PyYAML in the Python environment that runs them. The repository metadata declares PyYAML and pytest for local validation and deterministic evals.
-
-When the supporting directories exist, run:
+For the source registry and deterministic evals:
 
 ```bash
 python3 scripts/validate_sources.py
 python3 evals/run_evals.py
 ```
 
-For MCP server work, run:
+For MCP server changes:
 
 ```bash
 npm --prefix mcp-server test
 npm --prefix mcp-server run build
 ```
 
-Then run the behavioral prompts in `TESTING.md` against target agents.
+The Python validators need PyYAML. The repo declares the Python dependencies in `pyproject.toml`.
 
-## No Scanner In V1
+For release-ish checks, also run the behavioral prompts in `TESTING.md` against the target agent or MCP integration.
 
-This pack intentionally does not ship an automated compliance scanner. Heuristic scanners can create false confidence or noisy findings. V1 uses structured agent workflows, source anchors, and review checklists instead.
+## Why There Is No Scanner
+
+V1 is not an automated compliance scanner on purpose.
+
+Privacy/compliance scanners can create noisy findings or false confidence. This project is more conservative: structured workflows, source anchors, and review checklists that help engineers prepare better evidence for qualified review.

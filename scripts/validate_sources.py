@@ -25,7 +25,10 @@ REQUIRED_FIELDS = (
     "next_review_due",
     "owner",
     "notes",
+    "anchors",
 )
+
+ANCHOR_REQUIRED_FIELDS = ("id", "label", "locator")
 
 OFFICIAL_HOSTS = {
     "commission.europa.eu",
@@ -103,6 +106,37 @@ def validate_required_fields(source: object, index: int, errors: list[str]) -> s
     return location
 
 
+def validate_anchors(source: dict[object, object], location: str, errors: list[str]) -> None:
+    anchors = source.get("anchors")
+    if not isinstance(anchors, list) or not anchors:
+        errors.append(f"{location}: anchors must be a non-empty list.")
+        return
+
+    seen_anchor_ids: dict[str, int] = {}
+    for index, anchor in enumerate(anchors):
+        anchor_location = f"{location}: anchors[{index}]"
+        if not isinstance(anchor, dict):
+            errors.append(f"{anchor_location}: anchor entry must be a mapping.")
+            continue
+
+        anchor_id = anchor.get("id")
+        if isinstance(anchor_id, str) and anchor_id.strip():
+            anchor_location = f"{anchor_location} ({anchor_id})"
+            if anchor_id in seen_anchor_ids:
+                errors.append(
+                    f"{anchor_location}: duplicate anchor id also used by anchors[{seen_anchor_ids[anchor_id]}]."
+                )
+            else:
+                seen_anchor_ids[anchor_id] = index
+
+        for field in ANCHOR_REQUIRED_FIELDS:
+            value = anchor.get(field)
+            if value is None or (isinstance(value, str) and not value.strip()):
+                errors.append(f"{anchor_location}: missing required field '{field}'.")
+            elif not isinstance(value, str):
+                errors.append(f"{anchor_location}: field '{field}' must be a string.")
+
+
 def validate_registry(data: object, today: dt.date) -> list[str]:
     errors: list[str] = []
     if not isinstance(data, dict):
@@ -130,6 +164,7 @@ def validate_registry(data: object, today: dt.date) -> list[str]:
                 seen_ids[source_id] = index
 
         validate_url(source.get("official_url"), location, errors)
+        validate_anchors(source, location, errors)
 
         last_reviewed = parse_iso_date(
             source.get("last_reviewed"), "last_reviewed", location, errors

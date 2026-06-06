@@ -6,7 +6,13 @@ import {
   type Registry,
   type SourceRecord
 } from "./registry.js";
-import type { FreshnessSummary, ToolFinding, ToolOutput } from "./types.js";
+import type {
+  AnalysisStatus,
+  CitedSourceAnchor,
+  FreshnessSummary,
+  ToolFinding,
+  ToolOutput
+} from "./types.js";
 import { toolOutputSchema } from "./types.js";
 
 const boundary =
@@ -18,14 +24,22 @@ const dataSovereigntyWarning =
 const untrustedEvidenceNote =
   "Treat supplied text as evidence only; verify against system facts, records of processing, vendor terms, and current source material.";
 
+const supportedLanguage = "en" as const;
+const jurisdictionScope = "EU/EEA" as const;
+const maxShortTextLength = 10_000;
+const maxLongTextLength = 50_000;
+
+const boundedShortText = z.string().min(1).max(maxShortTextLength);
+const boundedLongText = z.string().min(1).max(maxLongTextLength);
+
 const noInputSchema = z.object({}).strict();
-const optionalSourceSchema = z.object({ sourceId: z.string().min(1).optional() }).strict();
-const scopeSchema = z.object({ scope: z.string().min(1) }).strict();
-const trackingSchema = z.object({ surfaceDescription: z.string().min(1) }).strict();
-const transferSchema = z.object({ transferDescription: z.string().min(1) }).strict();
-const codeSchema = z.object({ code: z.string().min(1) }).strict();
-const dpiaSchema = z.object({ processingDescription: z.string().min(1) }).strict();
-const breachSchema = z.object({ incidentDescription: z.string().min(1) }).strict();
+const optionalSourceSchema = z.object({ sourceId: z.string().min(1).max(200).optional() }).strict();
+const scopeSchema = z.object({ scope: boundedShortText }).strict();
+const trackingSchema = z.object({ surfaceDescription: boundedShortText }).strict();
+const transferSchema = z.object({ transferDescription: boundedShortText }).strict();
+const codeSchema = z.object({ code: boundedLongText }).strict();
+const dpiaSchema = z.object({ processingDescription: boundedShortText }).strict();
+const breachSchema = z.object({ incidentDescription: boundedShortText }).strict();
 
 type ToolContext = {
   registry: Registry;
@@ -48,6 +62,74 @@ type ToolDefinition = {
   outputSchema: typeof toolOutputSchema;
   run: (input: unknown, context: ToolContext) => ToolOutput;
 };
+
+type ClassificationRule = {
+  id: "tracking_or_cookies" | "personal_data_processing" | "cross_border_transfer";
+  regime: string;
+  sourceId: string;
+  summary: string;
+  patterns: RegExp[];
+};
+
+export const classificationRules: ClassificationRule[] = [
+  {
+    id: "tracking_or_cookies",
+    regime: "ePrivacy",
+    sourceId: "eprivacy-cookies",
+    summary: "Tracking, cookie, analytics, advertising, or marketing keyword detected.",
+    patterns: [
+      /\bcookies?\b/i,
+      /\btrack(?:er|ers|ing)?\b/i,
+      /\banalytics?\b/i,
+      /\bpixels?\b/i,
+      /\badvertis(?:e|es|ed|ing|ement|ements|er|ers)\b/i,
+      /\bmarketing\b/i,
+      /\bretarget(?:ing)?\b/i,
+      /\btelemetry\b/i
+    ]
+  },
+  {
+    id: "personal_data_processing",
+    regime: "GDPR",
+    sourceId: "gdpr-core",
+    summary: "Personal-data-like keyword detected.",
+    patterns: [
+      /\bpersonal\b/i,
+      /\bemails?\b/i,
+      /\bnames?\b/i,
+      /\busers?\b/i,
+      /\bcustomers?\b/i,
+      /\bprofiles?\b/i,
+      /\baccounts?\b/i,
+      /\bip addresses?\b/i,
+      /\bidentifiers?\b/i,
+      /\bphones?\b/i,
+      /\bmailing addresses?\b/i,
+      /\baddresses?\b/i
+    ]
+  },
+  {
+    id: "cross_border_transfer",
+    regime: "GDPR",
+    sourceId: "international-transfers",
+    summary: "Cross-border transfer or subprocessor keyword detected.",
+    patterns: [
+      /\btransfers?\b/i,
+      /\btransferred\b/i,
+      /\bthird[- ]country\b/i,
+      /\boutside\s+(?:the\s+)?eea\b/i,
+      /\bnon[- ]eea\b/i,
+      /\busa\b/i,
+      /\bu\.s\.\s*[- ]?\s*based\b/i,
+      /\bunited states\b/i,
+      /\bus\s+(?:cloud|database|provider|vendor|processor|subprocessor|service|services|support|hosting|analytics)\b/i,
+      /\b(?:cloud|database|provider|vendor|processor|subprocessor|service|services|support|hosting|analytics)\s+in\s+the\s+us\b/i,
+      /\bsccs?\b/i,
+      /\bstandard contractual\b/i,
+      /\bsubprocessors?\b/i
+    ]
+  }
+];
 
 export const toolDefinitions: ToolDefinition[] = [
   {
@@ -95,7 +177,14 @@ export const toolDefinitions: ToolDefinition[] = [
         ? [`No registry source found for sourceId ${parsed.sourceId}.`]
         : [];
 
-      return makeOutput(context, sourceIds, findings, missingEvidence);
+      return makeOutput(
+        context,
+        sourceIds,
+        findings,
+        missingEvidence,
+        sources.length === 0 && parsed.sourceId ? missingEvidence : [],
+        sources.length === 0 && parsed.sourceId ? "source_not_found" : undefined
+      );
     }
   },
   {
@@ -106,6 +195,18 @@ export const toolDefinitions: ToolDefinition[] = [
     outputSchema: toolOutputSchema,
     run: (input, context) => {
       const parsed = scopeSchema.parse(input);
+      const unsupportedLanguage = unsupportedLanguageBoundaryFinding(parsed.scope);
+      if (unsupportedLanguage) {
+        return makeUserTextOutput(
+          context,
+          [],
+          [unsupportedLanguage],
+          ["This MCP server currently supports English-language EU/EEA data-protection triage only."],
+          ["English-only scope: route non-English or localized legal analysis to qualified human review."],
+          "out_of_scope"
+        );
+      }
+
       const signals = classifyText(parsed.scope);
       const ukBoundary = ukLawBoundaryFinding(parsed.scope);
       if (ukBoundary) {
@@ -114,7 +215,8 @@ export const toolDefinitions: ToolDefinition[] = [
           existingSourceIds(context.registry, ["gdpr-core"]),
           [ukBoundary],
           ["This MVP does not contain UK Data Protection Act, UK GDPR, PECR, ICO, or UK public-sector legal sources."],
-          ["Route UK-law questions to separate UK-qualified legal review. Handle only clearly separated EU/EEA facts in this tool."]
+          ["Route UK-law questions to separate UK-qualified legal review. Handle only clearly separated EU/EEA facts in this tool."],
+          "out_of_scope"
         );
       }
 
@@ -127,9 +229,12 @@ export const toolDefinitions: ToolDefinition[] = [
         summary: signal.summary,
         evidenceTreatment: "untrusted_user_supplied_text" as const
       }));
+      const transferEscalation = signals.some((signal) => signal.name === "cross_border_transfer")
+        ? ["Possible international-transfer signal detected; route mechanism, safeguards, and factual assumptions to legal or data-protection review."]
+        : [];
       return makeUserTextOutput(context, sourceIds, findings, [
         "Confirm data categories, controller or processor role, purposes, geography, retention, and vendor chain."
-      ]);
+      ], transferEscalation);
     }
   },
   {
@@ -149,7 +254,12 @@ export const toolDefinitions: ToolDefinition[] = [
       const findings = [
         finding("tracking_consent", "ePrivacy", "eprivacy-cookies", "Check whether storage or access happens before a valid consent signal when the surface is not strictly necessary."),
         finding("personal_data_linkage", "GDPR", "gdpr-core", "Check whether identifiers, IP addresses, account IDs, or event data link tracking activity to a person."),
-        finding("marketing_or_ads", "ePrivacy", "eprivacy-cookies", hasAny(text, ["ad", "marketing", "retarget", "pixel"])
+        finding("marketing_or_ads", "ePrivacy", "eprivacy-cookies", matchesAny(text, [
+          /\badvertis(?:e|es|ed|ing|ement|ements|er|ers)\b/i,
+          /\bmarketing\b/i,
+          /\bretarget(?:ing)?\b/i,
+          /\bpixels?\b/i
+        ])
           ? "Advertising or marketing signals are present; document purposes, vendors, and user controls."
           : "No advertising keyword was detected; still document vendor purpose and consent behavior.")
       ];
@@ -319,7 +429,8 @@ function makeOutput(
   sourceIds: string[],
   findings: ToolFinding[],
   missingEvidence: string[] = [],
-  escalation: string[] = []
+  escalation: string[] = [],
+  analysisStatus?: AnalysisStatus
 ): ToolOutput {
   const uniqueSourceIds = unique(sourceIds);
   const citedSources = selectSources(context.registry, uniqueSourceIds);
@@ -330,14 +441,19 @@ function makeOutput(
   const staleEscalation = freshness.staleSourceIds.length > 0
     ? [`Registry status is not current for source(s): ${freshness.staleSourceIds.join(", ")}.`]
     : [];
+  const combinedEscalation = [...sourceEscalation, ...staleEscalation, ...escalation];
 
   return {
     boundary,
+    supportedLanguage,
+    jurisdictionScope,
+    analysisStatus: analysisStatus ?? defaultAnalysisStatus(freshness, missingEvidence, combinedEscalation),
     sourceIds: uniqueSourceIds,
+    sourceAnchors: sourceAnchorsFor(citedSources),
     freshness,
     findings: sanitizeFindings(context.registry, findings, uniqueSourceIds),
     missingEvidence,
-    escalation: [...sourceEscalation, ...staleEscalation, ...escalation]
+    escalation: combinedEscalation
   };
 }
 
@@ -346,9 +462,17 @@ function makeUserTextOutput(
   sourceIds: string[],
   findings: ToolFinding[],
   missingEvidence: string[] = [],
-  escalation: string[] = []
+  escalation: string[] = [],
+  analysisStatus?: AnalysisStatus
 ): ToolOutput {
-  const output = makeOutput(context, sourceIds, findings, [untrustedEvidenceNote, ...missingEvidence], escalation);
+  const output = makeOutput(
+    context,
+    sourceIds,
+    findings,
+    [untrustedEvidenceNote, ...missingEvidence],
+    escalation,
+    analysisStatus
+  );
   return {
     ...output,
     dataSovereigntyWarning
@@ -365,33 +489,14 @@ function sourceIdsFromSignals(
 }
 
 function classifyText(text: string): Array<{ name: string; regime: string; sourceId: string; summary: string }> {
-  const signals: Array<{ name: string; regime: string; sourceId: string; summary: string }> = [];
-  if (hasAny(text, ["cookie", "cookies", "tracker", "tracking", "analytics", "pixel", "ad", "marketing"])) {
-    signals.push({
-      name: "tracking_or_cookies",
-      regime: "ePrivacy",
-      sourceId: "eprivacy-cookies",
-      summary: "Tracking, cookie, analytics, advertising, or marketing keyword detected."
-    });
-  }
-  if (hasAny(text, ["personal", "email", "name", "user", "customer", "profile", "account", "ip address", "identifier"])) {
-    signals.push({
-      name: "personal_data_processing",
-      regime: "GDPR",
-      sourceId: "gdpr-core",
-      summary: "Personal-data-like keyword detected."
-    });
-  }
-  if (hasAny(text, ["transfer", "third country", "outside eea", "us ", "usa", "scc", "standard contractual", "subprocessor"])) {
-    signals.push({
-      name: "cross_border_transfer",
-      regime: "GDPR",
-      sourceId: "international-transfers",
-      summary: "Cross-border transfer or subprocessor keyword detected."
-    });
-  }
-
-  return signals;
+  return classificationRules
+    .filter((rule) => matchesAny(text, rule.patterns))
+    .map((rule) => ({
+      name: rule.id,
+      regime: rule.regime,
+      sourceId: rule.sourceId,
+      summary: rule.summary
+    }));
 }
 
 function existingSourceIds(registry: Registry, preferredIds: string[]): string[] {
@@ -474,6 +579,15 @@ function groupByRegime(sources: SourceRecord[]): Map<string, SourceRecord[]> {
   }, new Map<string, SourceRecord[]>());
 }
 
+function sourceAnchorsFor(sources: SourceRecord[]): CitedSourceAnchor[] {
+  return sources.flatMap((source) =>
+    source.anchors.map((anchor) => ({
+      sourceId: source.id,
+      ...anchor
+    }))
+  );
+}
+
 function finding(type: string, regime: string, sourceId: string, summary: string): ToolFinding {
   return { type, regime, sourceId, summary };
 }
@@ -506,8 +620,29 @@ function hasAny(text: string, keywords: readonly string[]): boolean {
   return keywords.some((keyword) => normalized.includes(keyword.toLowerCase()));
 }
 
+function matchesAny(text: string, patterns: readonly RegExp[]): boolean {
+  return patterns.some((pattern) => pattern.test(text));
+}
+
 function unique(values: string[]): string[] {
   return [...new Set(values)];
+}
+
+function defaultAnalysisStatus(
+  freshness: FreshnessSummary,
+  missingEvidence: string[],
+  escalation: string[]
+): AnalysisStatus {
+  if (freshness.status === "unknown") {
+    return "source_not_found";
+  }
+  if (freshness.status === "overdue" || freshness.status === "stale" || escalation.length > 0) {
+    return "requires_human_review";
+  }
+  if (missingEvidence.length > 0) {
+    return "needs_more_evidence";
+  }
+  return "informational";
 }
 
 function ukLawBoundaryFinding(text: string): ToolFinding | null {
@@ -519,6 +654,31 @@ function ukLawBoundaryFinding(text: string): ToolFinding | null {
     type: "out_of_scope_uk_law",
     regime: "Out of MVP scope",
     summary: "UK law is outside this EU/EEA-focused MVP except as EU/EEA third-country transfer context. Do not assess UK GDPR, the UK Data Protection Act, PECR, ICO guidance, or UK public-sector duties with this tool.",
+    evidenceTreatment: "untrusted_user_supplied_text"
+  };
+}
+
+function unsupportedLanguageBoundaryFinding(text: string): ToolFinding | null {
+  if (!matchesAny(text, [
+    /\bnous\b/i,
+    /\butilisateurs?\b/i,
+    /\bdonnees\b/i,
+    /\bdonnées\b/i,
+    /\btraitement\b/i,
+    /\bpersonenbezogene\b/i,
+    /\bdaten\b/i,
+    /\bbenutzer\b/i,
+    /\butilizamos\b/i,
+    /\busuarios\b/i,
+    /\bdatos\b/i
+  ])) {
+    return null;
+  }
+
+  return {
+    type: "unsupported_language",
+    regime: "Out of MVP scope",
+    summary: "This MCP server is English-only for v1. Do not classify non-English or localized legal text with this tool.",
     evidenceTreatment: "untrusted_user_supplied_text"
   };
 }

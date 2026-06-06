@@ -9,6 +9,34 @@ sources:
     next_review_due: "2026-09-06"
     owner: "european-data-compliance-maintainers"
     notes: "Primary GDPR text for core principles, rights, security, breaches, DPIAs, processors, and Chapter V transfers."
+    anchors:
+      - id: gdpr-art-5
+        label: "Principles relating to processing of personal data"
+        locator: "Article 5"
+      - id: gdpr-art-6
+        label: "Lawfulness of processing"
+        locator: "Article 6"
+      - id: gdpr-art-12-14
+        label: "Transparency and information to data subjects"
+        locator: "Articles 12-14"
+      - id: gdpr-art-25
+        label: "Data protection by design and by default"
+        locator: "Article 25"
+      - id: gdpr-art-28
+        label: "Processor requirements"
+        locator: "Article 28"
+      - id: gdpr-art-32
+        label: "Security of processing"
+        locator: "Article 32"
+      - id: gdpr-art-33-34
+        label: "Personal data breach notification and communication"
+        locator: "Articles 33-34"
+      - id: gdpr-art-35
+        label: "Data protection impact assessment"
+        locator: "Article 35"
+      - id: gdpr-chapter-v
+        label: "Transfers of personal data to third countries or international organisations"
+        locator: "Chapter V"
 
   - id: eprivacy-directive-consolidated
     title: "Consolidated ePrivacy Directive (Directive 2002/58/EC as amended)"
@@ -20,6 +48,10 @@ sources:
     next_review_due: "2026-09-06"
     owner: "european-data-compliance-maintainers"
     notes: "Use the consolidated amended text, especially Article 5(3), for terminal-equipment storage/access prompts; member-state implementation still requires local review."
+    anchors:
+      - id: eprivacy-art-5-3
+        label: "Terminal-equipment storage or access"
+        locator: "Article 5(3)"
 
   - id: edpb-consent-guidelines-05-2020
     title: "EDPB Guidelines 05/2020 on consent under Regulation 2016/679"
@@ -30,6 +62,10 @@ sources:
     next_review_due: "2026-09-06"
     owner: "european-data-compliance-maintainers"
     notes: "Anchor for GDPR consent validity, withdrawal, specificity, informed choice, and cookie/tracking consent review prompts."
+    anchors:
+      - id: edpb-consent-validity
+        label: "Consent validity, withdrawal, specificity, and informed choice"
+        locator: "Guidelines 05/2020"
 
   - id: edpb-breach-guidelines-09-2022
     title: "EDPB Guidelines 9/2022 on personal data breach notification under GDPR"
@@ -40,6 +76,10 @@ sources:
     next_review_due: "2026-09-06"
     owner: "european-data-compliance-maintainers"
     notes: "Anchor for breach awareness, assessment, documentation, supervisory notification, and individual communication engineering workflows."
+    anchors:
+      - id: edpb-breach-notification-assessment
+        label: "Personal data breach notification assessment"
+        locator: "Guidelines 9/2022"
 
   - id: edpb-dpia-resources
     title: "EDPB Data Protection Impact Assessment (DPIA) resources"
@@ -50,6 +90,10 @@ sources:
     next_review_due: "2026-09-06"
     owner: "european-data-compliance-maintainers"
     notes: "Topic page for DPIA templates, opinions, and resources; use for DPIA triage prompts without issuing final DPIA conclusions."
+    anchors:
+      - id: edpb-dpia-topic
+        label: "DPIA topic resources"
+        locator: "EDPB DPIA topic page"
 
   - id: ec-standard-contractual-clauses
     title: "European Commission Standard Contractual Clauses (SCCs)"
@@ -61,6 +105,10 @@ sources:
     next_review_due: "2026-09-06"
     owner: "european-data-compliance-maintainers"
     notes: "Anchor for SCC transfer-tool review; engineering outputs must still require SCC module, TIA, supplementary measures, and legal/DPO review."
+    anchors:
+      - id: ec-scc-2021
+        label: "Standard contractual clauses for international transfers"
+        locator: "Commission Implementing Decision (EU) 2021/914"
 
   - id: ec-adequacy-decisions
     title: "European Commission adequacy decisions for non-EU countries"
@@ -71,6 +119,10 @@ sources:
     next_review_due: "2026-09-06"
     owner: "european-data-compliance-maintainers"
     notes: "Anchor for current adequacy-decision status checks before relying on an adequacy mechanism for third-country transfers."
+    anchors:
+      - id: ec-adequacy-status
+        label: "Adequacy decisions status page"
+        locator: "European Commission adequacy decisions"
 
   - id: edpb-transfer-supplementary-measures
     title: "EDPB Recommendations 01/2020 on supplementary measures for transfer tools"
@@ -81,6 +133,10 @@ sources:
     next_review_due: "2026-09-06"
     owner: "european-data-compliance-maintainers"
     notes: "Anchor for TIA and supplementary-measure engineering checks when relying on SCCs or other transfer tools."
+    anchors:
+      - id: edpb-supplementary-measures
+        label: "Supplementary measures for transfer tools"
+        locator: "Recommendations 01/2020"
 
   - id: ec-eu-us-data-privacy-framework
     title: "European Commission EU-US data transfers and Data Privacy Framework status"
@@ -92,3 +148,7 @@ sources:
     next_review_due: "2026-09-06"
     owner: "european-data-compliance-maintainers"
     notes: "Anchor for EU-US DPF adequacy status; verify current importer participation before relying on DPF and escalate transfer mechanism decisions."
+    anchors:
+      - id: ec-eu-us-dpf-status
+        label: "EU-US Data Privacy Framework status"
+        locator: "Commission EU-US data transfers resource"
