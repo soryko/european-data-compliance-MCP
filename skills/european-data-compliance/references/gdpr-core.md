@@ -6,7 +6,7 @@ This reference is engineering guidance only. Verify official sources before maki
 
 - GDPR Regulation (EU) 2016/679: https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A32016R0679
 - EDPB consent guidance: https://www.edpb.europa.eu/our-work-tools/our-documents/guidelines/guidelines-052020-consent-under-regulation-2016679_en
-- EDPB data breach guidance: https://www.edpb.europa.eu/sme-data-protection-guide/data-breaches_en
+- EDPB data breach guidance: https://www.edpb.europa.eu/our-work-tools/our-documents/guidelines/guidelines-92022-personal-data-breach-notification-under_en
 - EDPB DPIA resources: https://www.edpb.europa.eu/our-work-tools/our-documents/topic/data-protection-impact-assessment-dpia_en
 
 ## Article Map For Engineering
@@ -33,6 +33,15 @@ This reference is engineering guidance only. Verify official sources before maki
 - Treat special category, children's data, biometric, health, precise location, employment, automated-decision, and large-scale profiling indicators as escalation triggers.
 - Verify user-facing transparency and internal evidence are aligned with actual code paths.
 - Prefer "missing evidence" over guessing when policy, vendor, or organizational facts are not visible.
+
+## Breach Guidance For Engineering
+
+- Track the time the organization became aware of a personal-data breach separately from detection, triage, containment, and confirmation events.
+- Build incident workflows that surface the 72-hour supervisory-notification assessment window from awareness, but do not draft or send legal notices.
+- Record risk-assessment factors: data categories, sensitivity, volume, affected people, identifiability, ease of misuse, likely consequences, exposed credentials, vulnerable groups, containment status, and whether effective encryption or pseudonymization protected the data.
+- Separately assess high-risk individual-communication factors, including likely identity theft, fraud, financial loss, confidentiality exposure, discrimination, reputational harm, loss of control, physical safety, or other material/non-material harm.
+- Preserve evidence, access logs, containment steps, and decision rationale without copying exposed personal data into tickets or chat.
+- Escalate breach notification, individual communication, and regulator interaction decisions to the DPO, legal, security, and incident-response owners.
 
 ## Severity Guide
 

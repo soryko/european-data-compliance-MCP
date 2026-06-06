@@ -98,17 +98,22 @@ Informational draft only. Requires qualified legal/data-protection review.
 
 Incident summary:
 Detected at:
+Awareness time:
+72-hour supervisory-notification assessment deadline:
 Containment actions:
 Affected systems:
 Personal data involved:
 Affected data subjects:
 Likely consequences:
+Risk/high-risk factors:
 Risk assessment owner:
 Notification assessment:
 Individual communication assessment:
+DPO/legal escalation:
 Evidence preserved:
 Open facts:
 Next actions:
+Notice drafting boundary: engineering worksheet only; no final legal notice.
 ```
 
 ## Vendor And Processor Review
@@ -124,9 +129,39 @@ Processing purpose:
 Hosting and access regions:
 Subprocessors:
 Transfer mechanism:
+Adequacy or DPF participation evidence:
+SCC module and TIA status:
+Onward transfer/support/backup paths:
 Security controls:
 Retention/deletion support:
 Incident notification commitments:
 Audit or assurance evidence:
 Open issues:
+```
+
+## Transfer Review Worksheet
+
+```text
+Informational draft only. Requires qualified legal/data-protection review.
+
+Transfer flow:
+Exporter:
+Importer:
+Importer role:
+Data categories:
+Data subject categories:
+Destination/access countries:
+Remote support/admin access:
+Backup/restore/logging/telemetry paths:
+Subprocessors and onward transfers:
+Adequacy decision scope:
+EU-US DPF participation evidence:
+Fallback transfer mechanism:
+SCC module:
+Transfer impact assessment owner/status:
+Supplementary measures:
+Engineering controls:
+Open evidence:
+Escalation owner:
+Decision boundary: do not approve the transfer in this artifact.
 ```

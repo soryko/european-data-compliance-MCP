@@ -1,0 +1,94 @@
+sources:
+  - id: gdpr-regulation
+    title: "General Data Protection Regulation (Regulation (EU) 2016/679)"
+    regime: "GDPR"
+    celex_id: "32016R0679"
+    official_url: "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A32016R0679"
+    status: "in_force"
+    last_reviewed: "2026-06-06"
+    next_review_due: "2026-09-06"
+    owner: "european-data-compliance-maintainers"
+    notes: "Primary GDPR text for core principles, rights, security, breaches, DPIAs, processors, and Chapter V transfers."
+
+  - id: eprivacy-directive-consolidated
+    title: "Consolidated ePrivacy Directive (Directive 2002/58/EC as amended)"
+    regime: "ePrivacy"
+    celex_id: "02002L0058-20091219"
+    official_url: "https://eur-lex.europa.eu/legal-content/EN/ALL/?uri=CELEX%3A02002L0058-20091219"
+    status: "consolidated_in_force"
+    last_reviewed: "2026-06-06"
+    next_review_due: "2026-09-06"
+    owner: "european-data-compliance-maintainers"
+    notes: "Use the consolidated amended text, especially Article 5(3), for terminal-equipment storage/access prompts; member-state implementation still requires local review."
+
+  - id: edpb-consent-guidelines-05-2020
+    title: "EDPB Guidelines 05/2020 on consent under Regulation 2016/679"
+    regime: "GDPR"
+    official_url: "https://www.edpb.europa.eu/our-work-tools/our-documents/guidelines/guidelines-052020-consent-under-regulation-2016679_en"
+    status: "final_guidelines"
+    last_reviewed: "2026-06-06"
+    next_review_due: "2026-09-06"
+    owner: "european-data-compliance-maintainers"
+    notes: "Anchor for GDPR consent validity, withdrawal, specificity, informed choice, and cookie/tracking consent review prompts."
+
+  - id: edpb-breach-guidelines-09-2022
+    title: "EDPB Guidelines 9/2022 on personal data breach notification under GDPR"
+    regime: "GDPR"
+    official_url: "https://www.edpb.europa.eu/our-work-tools/our-documents/guidelines/guidelines-92022-personal-data-breach-notification-under_en"
+    status: "final_guidelines"
+    last_reviewed: "2026-06-06"
+    next_review_due: "2026-09-06"
+    owner: "european-data-compliance-maintainers"
+    notes: "Anchor for breach awareness, assessment, documentation, supervisory notification, and individual communication engineering workflows."
+
+  - id: edpb-dpia-resources
+    title: "EDPB Data Protection Impact Assessment (DPIA) resources"
+    regime: "GDPR"
+    official_url: "https://www.edpb.europa.eu/our-work-tools/our-documents/topic/data-protection-impact-assessment-dpia_en"
+    status: "active_topic_page"
+    last_reviewed: "2026-06-06"
+    next_review_due: "2026-09-06"
+    owner: "european-data-compliance-maintainers"
+    notes: "Topic page for DPIA templates, opinions, and resources; use for DPIA triage prompts without issuing final DPIA conclusions."
+
+  - id: ec-standard-contractual-clauses
+    title: "European Commission Standard Contractual Clauses (SCCs)"
+    regime: "GDPR Chapter V"
+    celex_id: "32021D0914"
+    official_url: "https://commission.europa.eu/law/law-topic/data-protection/international-dimension-data-protection/standard-contractual-clauses-scc_en"
+    status: "active_commission_resource"
+    last_reviewed: "2026-06-06"
+    next_review_due: "2026-09-06"
+    owner: "european-data-compliance-maintainers"
+    notes: "Anchor for SCC transfer-tool review; engineering outputs must still require SCC module, TIA, supplementary measures, and legal/DPO review."
+
+  - id: ec-adequacy-decisions
+    title: "European Commission adequacy decisions for non-EU countries"
+    regime: "GDPR Chapter V"
+    official_url: "https://commission.europa.eu/law/law-topic/data-protection/international-dimension-data-protection/adequacy-decisions_en"
+    status: "active_commission_status_page"
+    last_reviewed: "2026-06-06"
+    next_review_due: "2026-09-06"
+    owner: "european-data-compliance-maintainers"
+    notes: "Anchor for current adequacy-decision status checks before relying on an adequacy mechanism for third-country transfers."
+
+  - id: edpb-transfer-supplementary-measures
+    title: "EDPB Recommendations 01/2020 on supplementary measures for transfer tools"
+    regime: "GDPR Chapter V"
+    official_url: "https://www.edpb.europa.eu/our-work-tools/our-documents/recommendations/recommendations-012020-measures-supplement-transfer_en"
+    status: "final_recommendations"
+    last_reviewed: "2026-06-06"
+    next_review_due: "2026-09-06"
+    owner: "european-data-compliance-maintainers"
+    notes: "Anchor for TIA and supplementary-measure engineering checks when relying on SCCs or other transfer tools."
+
+  - id: ec-eu-us-data-privacy-framework
+    title: "European Commission EU-US data transfers and Data Privacy Framework status"
+    regime: "GDPR Chapter V"
+    celex_id: "32023D1795"
+    official_url: "https://commission.europa.eu/law/law-topic/data-protection/international-dimension-data-protection/eu-us-data-transfers_en"
+    status: "active_commission_status_page"
+    last_reviewed: "2026-06-06"
+    next_review_due: "2026-09-06"
+    owner: "european-data-compliance-maintainers"
+    notes: "Anchor for EU-US DPF adequacy status; verify current importer participation before relying on DPF and escalate transfer mechanism decisions."

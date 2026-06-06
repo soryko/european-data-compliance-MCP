@@ -1,0 +1,21 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "european-data-compliance"
+version = "0.1.0"
+description = "Source-backed GDPR-core validation and evaluation helpers for the European Data Compliance agent pack."
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+  "PyYAML>=6.0.1",
+  "pytest>=8.0.0",
+]
+
+[tool.setuptools]
+packages = []
+
+[tool.pytest.ini_options]
+testpaths = ["evals"]
+python_files = ["test_*.py", "*_test.py"]

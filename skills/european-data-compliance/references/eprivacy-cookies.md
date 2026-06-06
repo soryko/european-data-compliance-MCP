@@ -4,8 +4,10 @@ This reference covers engineering prompts for cookies and terminal-equipment acc
 
 ## Official Anchors
 
-- ePrivacy Directive 2002/58/EC: https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A32002L0058
+- Consolidated ePrivacy Directive 2002/58/EC as amended: https://eur-lex.europa.eu/legal-content/EN/ALL/?uri=CELEX%3A02002L0058-20091219
 - EDPB consent guidance: https://www.edpb.europa.eu/our-work-tools/our-documents/guidelines/guidelines-052020-consent-under-regulation-2016679_en
+
+Use the consolidated amended directive for cookie and terminal-equipment analysis. Article 5(3) is the MVP anchor for storing information on, or gaining access to information already stored in, a user's terminal equipment, subject to member-state implementation and local regulator guidance.
 
 ## What To Flag
 
@@ -24,6 +26,7 @@ Review any code that stores or reads from user devices:
 - Does the UI avoid pre-ticked boxes, bundled consent, dark patterns, or vague categories?
 - Is consent state versioned, timestamped, and scoped to purposes/vendors?
 - Are scripts blocked until the correct consent state exists?
+- Are SDKs, pixels, server-side tags, local storage, and similar terminal-equipment access paths covered by the same consent gate?
 - Is server-side tracking still happening when client-side tracking is disabled?
 - Are consent records retained only as needed to prove consent and support withdrawal?
 

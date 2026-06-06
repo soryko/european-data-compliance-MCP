@@ -12,7 +12,7 @@ Use these checklists for code review and feature design. They are not legal dete
 - Retention: enforce lifecycle rules in code or operations; avoid indefinite retention by default.
 - Rights: verify access, deletion, rectification, portability, objection, and restriction support where relevant.
 - Consent/tracking: block non-essential tracking until consent review is satisfied.
-- Vendors: identify processors, subprocessors, data regions, onward transfers, and contract/evidence gaps.
+- Vendors: identify processors, subprocessors, data regions, onward transfers, transfer mechanisms, support access, backups, and contract/evidence gaps.
 - Security: check encryption, secrets, least privilege, rate limits, audit logs, vulnerability exposure, and breach detection.
 
 ## Feature Design Patterns
@@ -50,8 +50,16 @@ Use these checklists for code review and feature design. They are not legal dete
 
 - Detect personal-data exposure through logs, alerts, and access monitoring.
 - Preserve evidence without spreading exposed data.
-- Record incident timeline, affected data, affected persons, containment, risk assessment, and notification decisions.
-- Escalate quickly because notification duties may be time-bound.
+- Record incident timeline, awareness time, affected data, affected persons, containment, risk factors, high-risk individual communication factors, and notification decision ownership.
+- Surface the 72-hour supervisory-notification assessment window from awareness without drafting legal notices.
+- Escalate quickly to security, DPO, legal, and incident-response owners because notification and communication duties may be time-bound.
+
+### International Transfers
+
+- Treat non-EEA hosting, access, support, backups, observability, analytics, AI services, and subprocessors as transfer-review triggers.
+- Require evidence for adequacy scope or current EU-US Data Privacy Framework participation before noting either path as a possible mechanism.
+- When adequacy or DPF evidence is missing, capture SCC module, TIA, supplementary measures, and unresolved legal/DPO questions as review inputs.
+- Do not approve transfers in engineering output; list evidence gaps, controls, and escalation owners.
 
 ## Suggested Tests
 

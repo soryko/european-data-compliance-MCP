@@ -1,0 +1,134 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+      - codex/**
+
+jobs:
+  parse-metadata:
+    name: JSON and YAML parsing
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install Python validation dependencies
+        run: python3 -m pip install -e .
+      - name: Parse plugin JSON
+        run: python3 -m json.tool .codex-plugin/plugin.json >/dev/null
+      - name: Parse YAML metadata
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import yaml
+
+          patterns = [
+              ".github/workflows/*.yml",
+              ".github/workflows/*.yaml",
+              "skills/**/*.yml",
+              "skills/**/*.yaml",
+              "sources/**/*.yml",
+              "sources/**/*.yaml",
+              "evals/**/*.yml",
+              "evals/**/*.yaml",
+          ]
+
+          paths = []
+          for pattern in patterns:
+              paths.extend(Path(".").glob(pattern))
+
+          for path in sorted(set(paths)):
+              with path.open("r", encoding="utf-8") as handle:
+                  yaml.safe_load(handle)
+              print(f"yaml ok: {path}")
+          PY
+      - name: Run Codex skill/plugin validators when available
+        run: |
+          skill_validator="$HOME/.codex/skills/.system/skill-creator/scripts/quick_validate.py"
+          plugin_validator="$HOME/.codex/skills/.system/plugin-creator/scripts/validate_plugin.py"
+          if [ -f "$skill_validator" ] && [ -f "$plugin_validator" ]; then
+            python3 "$skill_validator" skills/european-data-compliance
+            python3 "$plugin_validator" .
+          else
+            echo "Codex validator scripts are not installed in this CI environment; metadata parse, source validation, evals, and MCP tests still run."
+          fi
+
+  source-validation:
+    name: Source validation
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install Python validation dependencies
+        run: python3 -m pip install -e .
+      - name: Compile source validators when present
+        run: |
+          if [ -d scripts ]; then
+            python3 -m compileall scripts
+          else
+            echo "scripts/ not present yet; skipping compileall"
+          fi
+      - name: Run source registry validation when present
+        run: |
+          if [ -f scripts/validate_sources.py ]; then
+            python3 scripts/validate_sources.py
+          else
+            echo "scripts/validate_sources.py not present yet; skipping source validation"
+          fi
+
+  evals:
+    name: Behavioral evals
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install Python validation dependencies
+        run: python3 -m pip install -e .
+      - name: Compile evals when present
+        run: |
+          if [ -d evals ]; then
+            python3 -m compileall evals
+          else
+            echo "evals/ not present yet; skipping compileall"
+          fi
+      - name: Run deterministic evals when present
+        run: |
+          if [ -f evals/run_evals.py ]; then
+            python3 evals/run_evals.py
+          elif [ -d evals ]; then
+            python3 -m pytest evals
+          else
+            echo "evals/ not present yet; skipping behavioral evals"
+          fi
+
+  mcp-tests:
+    name: MCP server tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Run MCP tests when server package is present
+        run: |
+          if [ -f mcp-server/package.json ]; then
+            cd mcp-server
+            if [ -f package-lock.json ]; then
+              npm ci
+            else
+              npm install
+            fi
+            npm test
+            npm run build
+            npm audit --audit-level=moderate
+          else
+            echo "mcp-server/package.json not present yet; skipping MCP tests"
+          fi
