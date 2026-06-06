@@ -1,0 +1,20 @@
+{
+  "name": "european-data-compliance",
+  "version": "0.1.0",
+  "description": "Portable GDPR-core guidance for AI coding agents reviewing code, designing data features, and drafting compliance evidence.",
+  "author": {
+    "name": "European Data Compliance contributors"
+  },
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "European Data Compliance",
+    "shortDescription": "GDPR-core guidance for coding agents.",
+    "longDescription": "European Data Compliance helps AI coding agents review software changes, design privacy-aware data handling, and draft GDPR-core evidence artifacts without giving legal advice.",
+    "developerName": "European Data Compliance contributors",
+    "category": "Productivity",
+    "capabilities": [
+      "skills"
+    ],
+    "defaultPrompt": "Use European Data Compliance to review this software work for GDPR-core engineering risks, missing evidence, source-backed questions, and legal-review escalation points."
+  }
+}
